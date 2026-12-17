@@ -8,7 +8,7 @@ Minden feladat lezárásához ellenőrizd a várt eredményt, a vonatkozó unit 
 
 Az induló pnpm workspace, LoopBack API, React kliens, Playwright worker és CI erre a hétre készült. A hét végére a publikus URL-en betöltődik a kétpaneles felület, és látható a valódi háttérszolgáltatások állapota.
 
-- [ ] **01. Hozzuk létre a futások és üzenetek kezdeti sémáját** — db-migrate migráció, LoopBack modellek és repositoryk. Tiszta telepítés, rollback és PostgreSQL-integráció igazolja a tárolást. [#1](https://github.com/Aron0228/pw-agent/issues/1)
+- [x] **01. Hozzuk létre a futások és üzenetek kezdeti sémáját** — a db-migrate migráció, a LoopBack modellek és a repositoryk helyben ellenőrizve. Tiszta telepítés, visszagörgetés, újratelepítés és PostgreSQL-integráció sikeres. [#1](https://github.com/Aron0228/pw-agent/issues/1)
 - [ ] **02. Készítsünk konténerképet az API-nak és a kliensnek** — a Vite build és az API közös címen fut, az API és a kliens útvonalai ellenőrizhetők. [#2](https://github.com/Aron0228/pw-agent/issues/2)
 - [ ] **03. Készítsünk konténerképet a Playwright workernek** — a képben Chromium fut és a worker megszakításkor lezárja a böngészőt. [#3](https://github.com/Aron0228/pw-agent/issues/3)
 - [ ] **04. Telepítsük az induló alkalmazást Railwayre** — publikus TLS URL, privát worker, PostgreSQL és Redis, explicit migrációs lépés és távoli smoke teszt. [#4](https://github.com/Aron0228/pw-agent/issues/4)

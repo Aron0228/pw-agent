@@ -1,43 +1,69 @@
-import {execFileSync} from 'node:child_process';
-import {randomUUID} from 'node:crypto';
 import {expect, it} from 'vitest';
 import {PostgresDataSource} from '../../src/datasources/postgres.datasource';
+import {migrate, withTestDatabase} from '../support/test-database';
 
-it('runs db-migrate against a clean PostgreSQL database and can reapply', async () => {
-  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL must be set');
-
-  const testDatabase = `migration_${randomUUID().replaceAll('-', '')}`;
-  const testUrl = new URL(process.env.DATABASE_URL);
-  testUrl.pathname = `/${testDatabase}`;
-
-  const admin = new PostgresDataSource(process.env.DATABASE_URL);
-  try {
-    await admin.connect();
-    await admin.execute(`CREATE DATABASE "${testDatabase}"`);
+it('installs, rolls back and reapplies the runs and messages schema', async () => {
+  await withTestDatabase(async url => {
+    const database = new PostgresDataSource(url);
     try {
-      const cli = require.resolve('db-migrate/bin/db-migrate');
-      const run = (command: string) => execFileSync(process.execPath, [cli, command], {
-        env: {...process.env, DATABASE_URL: testUrl.toString()},
-        encoding: 'utf8',
-        timeout: 5000,
-      });
+      await database.connect();
+      const schema = () => database.execute(`
+        SELECT to_regclass('public.runs')::text AS runs,
+               to_regclass('public.messages')::text AS messages
+      `);
+      expect(await schema()).toEqual([{runs: null, messages: null}]);
 
-      run('up');
-      run('down');
-      run('up');
+      migrate(url, 'up');
+      expect(await schema()).toEqual([{runs: 'runs', messages: 'messages'}]);
+      const [run] = await database.execute(
+        'INSERT INTO runs (owner_id) VALUES ($1) RETURNING id, status, created_at',
+        ['demo-owner'],
+      );
+      expect(run).toEqual({id: expect.any(String), status: 'pending', created_at: expect.any(Date)});
+      await database.execute(
+        'INSERT INTO messages (run_id, role, content) VALUES ($1, $2, $3)',
+        [run.id, 'user', 'Synthetic loan request'],
+      );
+      expect(await database.execute(
+        "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename IN ('runs', 'messages')",
+      )).toEqual(expect.arrayContaining([
+        {indexname: 'runs_owner_created_at_idx'},
+        {indexname: 'messages_run_created_at_idx'},
+      ]));
 
-      const database = new PostgresDataSource(testUrl.toString());
-      try {
-        await database.connect();
-        expect(await database.execute("SELECT to_regclass('public.migrations') AS name"))
-          .toEqual([{name: 'migrations'}]);
-      } finally {
-        await database.disconnect();
-      }
+      migrate(url, 'down');
+      expect(await schema()).toEqual([{runs: null, messages: null}]);
+
+      migrate(url, 'up');
+      expect(await schema()).toEqual([{runs: 'runs', messages: 'messages'}]);
+      expect(await database.execute('SELECT id FROM runs')).toEqual([]);
+      expect(await database.execute('SELECT id FROM messages')).toEqual([]);
     } finally {
-      await admin.execute(`DROP DATABASE "${testDatabase}"`);
+      await database.disconnect();
     }
-  } finally {
-    await admin.disconnect();
-  }
+  });
 }, 30_000);
+
+it('enforces owner, status, role and run references in PostgreSQL', async () => {
+  await withTestDatabase(async url => {
+    migrate(url, 'up');
+    const database = new PostgresDataSource(url);
+    try {
+      await database.connect();
+      await expect(database.execute("INSERT INTO runs (owner_id) VALUES (' ')")).rejects
+        .toMatchObject({code: '23514'});
+      await expect(database.execute("INSERT INTO runs (owner_id, status) VALUES ('demo-owner', 'unknown')"))
+        .rejects.toMatchObject({code: '23514'});
+
+      const [run] = await database.execute("INSERT INTO runs (owner_id) VALUES ('demo-owner') RETURNING id");
+      await expect(database.execute(
+        "INSERT INTO messages (run_id, role, content) VALUES ($1, 'unknown', 'Synthetic message')", [run.id],
+      )).rejects.toMatchObject({code: '23514'});
+      await expect(database.execute(
+        "INSERT INTO messages (run_id, role, content) VALUES (gen_random_uuid(), 'user', 'Synthetic message')",
+      )).rejects.toMatchObject({code: '23503'});
+    } finally {
+      await database.disconnect();
+    }
+  });
+}, 15_000);
