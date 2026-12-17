@@ -1,0 +1,15 @@
+{
+  "name": "pw-agent",
+  "private": true,
+  "packageManager": "pnpm@11.13.1",
+  "engines": {"node": ">=22.12.0 <23"},
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test:unit": "pnpm -r test:unit",
+    "test:integration": "pnpm -r test:integration",
+    "test:acceptance": "playwright test",
+    "test:migrations": "pnpm --filter @pw-agent/api test:migrations"
+  },
+  "devDependencies": {"@playwright/test": "^1.63.0"}
+}

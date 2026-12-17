@@ -1,0 +1,13 @@
+{
+  "name": "@pw-agent/browser-worker",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "start": "node --enable-source-maps dist/index.js",
+    "test:unit": "vitest run test/unit",
+    "test:integration": "vitest run test/integration"
+  },
+  "dependencies": {"playwright": "^1.63.0"},
+  "devDependencies": {"@types/node": "^22", "typescript": "~5.9.3", "vitest": "^4.1.11"}
+}

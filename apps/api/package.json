@@ -1,0 +1,25 @@
+{
+  "name": "@pw-agent/api",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "start": "node --enable-source-maps dist/index.js",
+    "test:unit": "vitest run test/unit",
+    "test:integration": "vitest run test/integration",
+    "test:migrations": "vitest run test/migrations",
+    "migrate:create": "db-migrate create",
+    "migrate:up": "db-migrate up",
+    "migrate:down": "db-migrate down"
+  },
+  "dependencies": {
+    "@loopback/core": "^7.0.15",
+    "@loopback/repository": "^8.0.15",
+    "@loopback/rest": "^15.0.16",
+    "db-migrate": "^0.11.14",
+    "db-migrate-pg": "^1.5.2",
+    "ioredis": "^5.11.1",
+    "loopback-connector-postgresql": "^9.0.2"
+  },
+  "devDependencies": {"@types/node": "^22", "typescript": "~5.9.3", "vitest": "^4.1.11"}
+}
